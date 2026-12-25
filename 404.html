@@ -4,31 +4,38 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Redirect - acceimg</title>
+<title>acceimg - Redirect</title>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
-    margin: 0;
-    background: #fff;
-    font-family: Arial, sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    text-align: center;
-    color: #171923;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff5fa;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  color: #171923;
 }
 
 .box {
-    padding: 25px;
+  padding: 25px;
 }
 
-h2 {
-    font-size: 25px;
+.logo {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ff69b4;
 }
 
 p {
-    color: #888;
+  color: #999;
+  font-size: 14px;
 }
 </style>
 </head>
@@ -36,42 +43,43 @@ p {
 <body>
 
 <div class="box">
-    <h2>aceimp</h2>
-    <p>Mengalihkan ke halaman video...</p>
+  <div class="logo">acceimg</div>
+  <p>Mengalihkan ke halaman video...</p>
 </div>
 
 <script>
-
 (function() {
 
-    const path = location.pathname;
+  const path = location.pathname;
 
-    const parts = path.split("/");
-    const requestedId = decodeURIComponent(
-        parts[parts.length - 1]
-    );
+  const parts = path.split("/");
 
-    const basePath = path.substring(
-        0,
-        path.lastIndexOf("/") + 1
-    );
+  let requestedId = parts[parts.length - 1];
 
-    const indexURL = new URL(
-        basePath + "index.html",
-        location.origin
-    );
+  try {
+    requestedId = decodeURIComponent(requestedId);
+  } catch (error) {}
 
-    if (
-        requestedId &&
-        requestedId.endsWith(".mp4")
-    ) {
-        indexURL.searchParams.set("id", requestedId);
-    }
+  const basePath = path.substring(
+    0,
+    path.lastIndexOf("/") + 1
+  );
 
-    location.replace(indexURL.href);
+  const indexURL = new URL(
+    basePath + "index.html",
+    location.origin
+  );
+
+  if (
+    requestedId &&
+    /\.mp4$/i.test(requestedId)
+  ) {
+    indexURL.searchParams.set("id", requestedId);
+  }
+
+  location.replace(indexURL.href);
 
 })();
-
 </script>
 
 </body>
