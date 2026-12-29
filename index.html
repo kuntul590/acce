@@ -107,6 +107,13 @@ video {
   overflow: hidden; background: transparent;
 }
 .ad-wrap iframe { max-width: 100%; }
+ .download-area { max-width: 640px; margin: 18px auto 0; text-align: center; }
+.download-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 25px; border-radius: 8px;
+  background: #2868e8; color: #fff; text-decoration: none;
+  font-size: 15px; font-weight: 600; border: 0;
+}
 @media (min-width: 700px) {
   main { padding-top: 20px; }
   .video-card { height: 650px; }
@@ -171,6 +178,10 @@ video {
     </script>
     <script data-cfasync="false" src="https://brijmohan.org/22/d528c0b4f5c7a6d7284a03cfbe3b726e"></script>
   </div>
+
+  <section class="download-area">
+    <a class="download-btn" id="download" href="https://asiafilm.org/4/41e44570bf911dad65744e3602e2a99f">↓ Download Video</a>
+  </section>
 </main>
 
 <script>
@@ -367,6 +378,11 @@ video.addEventListener("waiting", () => {
 video.addEventListener("playing", hideLoading);
 video.addEventListener("error", () => showError("Video gagal dimuat. Periksa link CDN."));
 document.getElementById("telegram").href = TELEGRAM_URL;
+document.getElementById("download").addEventListener("click", event => {
+  event.preventDefault();
+  savePosition();
+  location.href = "https://asiafilm.org/4/41e44570bf911dad65744e3602e2a99f";
+});
 
 window.addEventListener("pagehide", savePosition);
 window.addEventListener("pageshow", event => {
