@@ -50,6 +50,37 @@ video {
   border-bottom: 14px solid transparent; border-left: 22px solid #050505;
   margin-left: 6px;
 }
+.video-controls {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+  min-height: 54px; padding: 8px 12px;
+  display: flex; align-items: center; gap: 12px;
+  background: linear-gradient(transparent, rgba(0,0,0,.82));
+}
+.video-controls button {
+  border: 0; color: #fff; background: rgba(255,255,255,.15);
+  border-radius: 50%; width: 34px; height: 34px;
+  display: grid; place-items: center; font-size: 16px;
+  cursor: pointer; flex: 0 0 auto;
+}
+.speed-label {
+  display: flex; align-items: center; gap: 6px;
+  color: #fff; font-size: 11px; white-space: nowrap;
+}
+.speed-label select {
+  color: #fff; background: rgba(20,20,20,.95);
+  border: 1px solid rgba(255,255,255,.4); border-radius: 7px;
+  padding: 6px 5px; font-size: 12px; outline: none;
+}
+.speed-label select option { color: #fff; background: #171717; }
+.control-volume {
+  width: 76px; min-width: 48px; margin-left: auto;
+  accent-color: #fff; cursor: pointer;
+}
+@media (max-width: 360px) {
+  .video-controls { gap: 8px; padding: 7px 9px; }
+  .speed-label { font-size: 10px; gap: 4px; }
+  .control-volume { width: 54px; }
+}
 .loading {
   position: absolute; inset: 0; z-index: 4; display: flex;
   flex-direction: column; align-items: center; justify-content: center;
@@ -72,14 +103,6 @@ video {
   overflow: hidden; background: transparent;
 }
 .ad-wrap iframe { max-width: 100%; }
-.download-area { max-width: 640px; margin: 16px auto 0; text-align: center; }
-.download-note { margin: 0 0 12px; color: #8eb9ff; font-size: 13px; }
-.download-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 0 25px; border-radius: 8px;
-  background: #2868e8; color: #fff; text-decoration: none;
-  font-size: 15px; font-weight: 600; border: 0;
-}
 @media (min-width: 700px) {
   main { padding-top: 20px; }
   .video-card { height: 650px; }
@@ -95,11 +118,27 @@ video {
 
 <main>
   <section class="video-card" aria-label="Pemutar video">
-    <video id="video" playsinline webkit-playsinline preload="metadata" controls></video>
+    <video id="video" playsinline webkit-playsinline preload="metadata"></video>
 
     <button class="play-overlay" id="playOverlay" aria-label="Putar video">
       <span class="play-circle"><span class="play-triangle"></span></span>
     </button>
+
+    <div class="video-controls">
+      <button class="control-play" id="controlPlay" aria-label="Putar atau jeda">▶</button>
+      <label class="speed-label">Kecepatan
+        <select id="speed" aria-label="Kecepatan video">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+      <button class="control-mute" id="controlMute" aria-label="Matikan suara">♫</button>
+      <input class="control-volume" id="controlVolume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+    </div>
 
     <div class="loading" id="loading">
       <span class="spinner"></span>
@@ -122,16 +161,10 @@ video {
     </script>
     <script data-cfasync="false" src="https://brijmohan.org/22/d528c0b4f5c7a6d7284a03cfbe3b726e"></script>
   </div>
-
-  <section class="download-area">
-    <p class="download-note">Klik tombol di bawah untuk melanjutkan.</p>
-    <a class="download-btn" id="download" href="https://asiafilm.org/4/41e44570bf911dad65744e3602e2a99f">↓ Download Video</a>
-  </section>
 </main>
 
 <script>
 const TELEGRAM_URL = "https://t.me/wuikwuik";
-const DOWNLOAD_URL = "https://asiafilm.org/4/41e44570bf911dad65744e3602e2a99f";
 const JSON_URL = "./videos.json";
 
 const video = document.getElementById("video");
@@ -139,6 +172,10 @@ const overlay = document.getElementById("playOverlay");
 const loading = document.getElementById("loading");
 const loadingText = document.getElementById("loadingText");
 const errorMessage = document.getElementById("errorMessage");
+const controlPlay = document.getElementById("controlPlay");
+const controlMute = document.getElementById("controlMute");
+const controlVolume = document.getElementById("controlVolume");
+const speed = document.getElementById("speed");
 
 const params = new URLSearchParams(location.search);
 let pathId = location.pathname.split("/").pop() || "";
@@ -254,16 +291,37 @@ async function startPlayback() {
 }
 
 overlay.addEventListener("click", startPlayback);
+
+controlPlay.addEventListener("click", () => {
+  if (video.paused) startPlayback();
+  else video.pause();
+});
 video.addEventListener("play", () => {
   playbackStarted = true;
   overlay.classList.add("hidden");
+  controlPlay.textContent = "Ⅱ";
 });
 video.addEventListener("pause", () => {
+  controlPlay.textContent = "▶";
   savePosition();
   if (!video.ended) overlay.classList.remove("hidden");
 });
+speed.addEventListener("change", () => {
+  video.playbackRate = Number(speed.value);
+});
+controlMute.addEventListener("click", () => {
+  video.muted = !video.muted;
+  controlMute.textContent = video.muted ? "×" : "♫";
+  controlVolume.value = video.muted ? 0 : video.volume;
+});
+controlVolume.addEventListener("input", () => {
+  video.volume = Number(controlVolume.value);
+  video.muted = video.volume === 0;
+  controlMute.textContent = video.muted ? "×" : "♫";
+});
 video.addEventListener("ended", () => {
   overlay.classList.remove("hidden");
+  controlPlay.textContent = "▶";
   sessionStorage.removeItem(storageKey);
 });
 video.addEventListener("timeupdate", savePosition);
@@ -272,12 +330,6 @@ video.addEventListener("waiting", () => {
 });
 video.addEventListener("playing", hideLoading);
 video.addEventListener("error", () => showError("Video gagal dimuat. Periksa link CDN."));
-
-document.getElementById("download").addEventListener("click", event => {
-  event.preventDefault();
-  savePosition();
-  location.href = DOWNLOAD_URL;
-});
 document.getElementById("telegram").href = TELEGRAM_URL;
 
 window.addEventListener("pagehide", savePosition);
