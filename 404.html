@@ -52,10 +52,13 @@ video {
 }
 .video-controls {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
-  min-height: 54px; padding: 8px 12px;
-  display: flex; align-items: center; gap: 12px;
-  background: linear-gradient(transparent, rgba(0,0,0,.82));
+  padding: 30px 12px 10px;
+  background: linear-gradient(transparent, rgba(0,0,0,.88));
 }
+.timeline-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 7px; }
+.time-display { color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+.seek-bar { display: block; width: 100%; height: 5px; margin: 0; accent-color: #fff; cursor: pointer; }
+.control-row { display: flex; align-items: center; gap: 12px; }
 .video-controls button {
   border: 0; color: #fff; background: rgba(255,255,255,.15);
   border-radius: 50%; width: 34px; height: 34px;
@@ -77,7 +80,8 @@ video {
   accent-color: #fff; cursor: pointer;
 }
 @media (max-width: 360px) {
-  .video-controls { gap: 8px; padding: 7px 9px; }
+  .video-controls { padding: 25px 9px 8px; }
+  .control-row { gap: 8px; }
   .speed-label { font-size: 10px; gap: 4px; }
   .control-volume { width: 54px; }
 }
@@ -125,6 +129,11 @@ video {
     </button>
 
     <div class="video-controls">
+      <div class="timeline-row">
+        <span class="time-display" id="timeDisplay">00:00 / 00:00</span>
+        <input class="seek-bar" id="seekBar" type="range" min="0" max="1000" step="1" value="0" aria-label="Posisi video">
+      </div>
+      <div class="control-row">
       <button class="control-play" id="controlPlay" aria-label="Putar atau jeda">▶</button>
       <label class="speed-label">Kecepatan
         <select id="speed" aria-label="Kecepatan video">
@@ -138,6 +147,7 @@ video {
       </label>
       <button class="control-mute" id="controlMute" aria-label="Matikan suara">♫</button>
       <input class="control-volume" id="controlVolume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+      </div>
     </div>
 
     <div class="loading" id="loading">
@@ -176,6 +186,8 @@ const controlPlay = document.getElementById("controlPlay");
 const controlMute = document.getElementById("controlMute");
 const controlVolume = document.getElementById("controlVolume");
 const speed = document.getElementById("speed");
+const seekBar = document.getElementById("seekBar");
+const timeDisplay = document.getElementById("timeDisplay");
 
 const params = new URLSearchParams(location.search);
 let pathId = location.pathname.split("/").pop() || "";
@@ -198,6 +210,19 @@ function showError(message) {
   hideLoading();
   errorMessage.textContent = message;
   errorMessage.style.display = "block";
+}
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+}
+function updateTimeline() {
+  const duration = video.duration;
+  timeDisplay.textContent = formatTime(video.currentTime) + " / " + formatTime(duration);
+  if (Number.isFinite(duration) && duration > 0) {
+    seekBar.value = String(Math.round((video.currentTime / duration) * 1000));
+  }
 }
 function savePosition() {
   if (videoLoaded && !video.ended && Number.isFinite(video.currentTime)) {
@@ -324,7 +349,18 @@ video.addEventListener("ended", () => {
   controlPlay.textContent = "▶";
   sessionStorage.removeItem(storageKey);
 });
-video.addEventListener("timeupdate", savePosition);
+video.addEventListener("timeupdate", () => {
+  updateTimeline();
+  savePosition();
+});
+video.addEventListener("loadedmetadata", updateTimeline);
+video.addEventListener("durationchange", updateTimeline);
+seekBar.addEventListener("input", () => {
+  if (Number.isFinite(video.duration) && video.duration > 0) {
+    video.currentTime = (Number(seekBar.value) / 1000) * video.duration;
+    updateTimeline();
+  }
+});
 video.addEventListener("waiting", () => {
   if (!video.paused) showLoading("BUFFERING...");
 });
